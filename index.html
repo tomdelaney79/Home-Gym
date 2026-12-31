@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home Gym Tracker & Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg-color:#f8fafc;--card-bg:#fff;--text-color:#0f172a;--text-muted:#64748b;--primary:#2563eb;--primary-hover:#1d4ed8;--border:#e2e8f0;--accent:#10b981;--danger:#ef4444;--medal-bg:#f1f5f9}
+[data-theme="dark"]{--bg-color:#0f172a;--card-bg:#1e293b;--text-color:#f8fafc;--text-muted:#94a3b8;--primary:#3b82f6;--primary-hover:#2563eb;--border:#334155;--medal-bg:#334155}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg-color);color:var(--text-color);margin:0;padding:15px}
+.container{max-width:1100px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.theme-toggle{background:none;border:1px solid var(--border);padding:6px 12px;border-radius:8px;color:var(--text-color);cursor:pointer}
+.main-layout{display:grid;grid-template-columns:1fr;gap:20px}
+@media(min-width:850px){.main-layout{grid-template-columns:1.2fr 1fr}}
+.card{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.02);margin-bottom:20px}
+h2{margin-top:0;font-size:1.2rem;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.form-group{margin-bottom:12px}
+label{display:block;margin-bottom:4px;font-size:.85rem;font-weight:600;color:var(--text-muted)}
+input,select{width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--card-bg);color:var(--text-color);box-sizing:border-box;font-size:.95rem}
+.set-header-row,.set-row{display:grid;grid-template-columns:60px 1.2fr 1fr;gap:10px}
+.set-header-row{margin-bottom:5px;font-size:.8rem;font-weight:bold;color:var(--text-muted);padding-left:5px}
+.set-row{margin-bottom:8px;align-items:center}
+.set-label{font-size:.9rem;font-weight:600;color:var(--text-muted);text-align:center}
+.weight-input-container{position:relative;display:flex;align-items:center}
+.weight-input-container input{padding-right:70px}
+.weight-suffix{position:absolute;right:12px;font-size:.9rem;font-weight:bold;color:var(--text-muted);pointer-events:none}
+.btn{background:var(--primary);color:#fff;border:none;padding:12px;border-radius:6px;cursor:pointer;font-weight:600;width:100%;font-size:.95rem;transition:background .2s;margin-bottom:10px}
+.btn:hover{background:var(--primary-hover)}
+.btn-success{background:var(--accent)}
+.btn-success:hover{background:#059669}
+.btn:disabled{background:var(--text-muted);cursor:not-allowed}
+.btn-sec{background:transparent;border:1px solid var(--border);color:var(--text-color);margin-bottom:15px;padding:8px;font-size:.85rem}
+.medal-box{display:flex;align-items:center;justify-content:space-between;background:var(--medal-bg);padding:12px 16px;border-radius:10px;border:1px solid var(--border)}
+.medal-status{font-weight:bold;font-size:1.1rem}
+.medal-hit{background:rgba(16,185,129,.15)!important;border-color:var(--accent)!important;color:var(--accent)}
+.timer-strip{display:flex;align-items:center;justify-content:space-between;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);border-radius:8px;padding:10px 15px;margin-bottom:15px}
+.timer-clock{font-family:monospace;font-size:1.4rem;font-weight:bold;color:var(--primary)}
+.timer-btn{background:var(--card-bg);border:1px solid var(--border);color:var(--text-color);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:500}
+.timer-btn.running{background:var(--danger);color:#fff;border-color:var(--danger)}
+.sync-status{font-size:.85rem;text-align:right;color:var(--primary);font-weight:600;margin-top:-10px;margin-bottom:10px}
+.history-item{padding:10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:.9rem}
+.history-list{max-height:180px;overflow-y:auto}
+.staged-badge{display:inline-block;background:var(--medal-bg);padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:bold;margin-left:5px;color:var(--primary)}
+.empty{color:var(--text-muted);font-style:italic;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="container">
+<header><h1>🏋️ Home Gym Tracker</h1><button class="theme-toggle" id="themeToggle">🌓 Mode</button></header>
+<div class="timer-strip">
+  <span style="font-size:.9rem;font-weight:600">⏳ Rest Interval:</span>
+  <div class="timer-clock" id="timerClock">01:00</div>
+  <button class="timer-btn" id="timerBtn" onclick="toggleTimer()">Start Rest</button>
+</div>
+<div class="main-layout">
+<div>
+  <div class="card">
+    <h2>🏆 Weekly Personal Training Block</h2>
+    <div class="medal-box" id="medalCard">
+      <div><div class="medal-status" id="medalBadge">⚪ Loading...</div><span style="font-size:.8rem;color:var(--text-muted)" id="weekRangeLabel">This Week</span></div>
+      <div style="text-align:right"><span style="font-size:1.5rem;font-weight:800" id="weeklyCount">0</span><div style="font-size:.75rem;font-weight:500;color:var(--text-muted)">Days Trained</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>📝 Log Workout Set <span id="stagedCount" class="staged-badge">0 Stacked</span></h2>
+    <div class="sync-status" id="syncIndicator">Connecting to cloud system...</div>
+    <form id="logForm" onsubmit="event.preventDefault();">
+      <div class="form-group"><label>Target Area</label>
+        <select id="areaSelect" required disabled>
+          <option value="">-- Choose Muscle Group --</option>
+          <option value="Shoulders">Shoulders</option>
+          <option value="Chest">Chest & Triceps</option>
+          <option value="Biceps">Biceps & Back</option>
+          <option value="Legs">Legs</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Exercise</label>
+        <select id="exerciseSelect" required disabled><option value="">-- Choose Area First --</option></select>
+      </div>
+      <div style="margin:20px 0 15px">
+        <div class="set-header-row"><div>Set</div><div>Weight</div><div>Reps Executed</div></div>
+        <div id="dynamicSetsContainer"></div>
+      </div>
+      <button type="button" class="btn btn-sec" id="addSetBtn" onclick="appendExtraSetRow()" disabled>+ Add Extra Drop/Warmup Set</button>
+      <button type="button" class="btn" id="stageExerciseBtn" onclick="stageCurrentExercise()" disabled>💾 Save Exercise to Session Stack</button>
+      <button type="button" class="btn btn-success" id="submitBtn" onclick="commitFullSessionToCloud()" disabled>🚀 Finalize & Sync Complete Session</button>
+    </form>
+  </div>
+</div>
+<div>
+  <div class="card"><h2>📅 Next Session Assistant</h2><div style="font-size:.95rem;line-height:1.5" id="reminderBox">Load or log an exercise to calculate parameters.</div></div>
+  <div class="card"><h2>📈 Analytics</h2>
+    <div class="form-group"><label>Analyze Trend For:</label><select id="chartFilterSelect"><option value="">-- Choose Active Exercise --</option></select></div>
+    <div style="position:relative;height:240px;width:100%"><canvas id="loadChart"></canvas></div>
+  </div>
+  <div class="card"><h2>📋 Today's Saved Logs</h2><div class="history-list" id="todayLedger"><div class="empty">No logs recorded yet today.</div></div></div>
+</div>
+</div>
+</div>
+<script>
+const GOOGLE_SHEET_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx8Yn_mwWYafsoffikqTmlVsB-yXem8Xhhv8c1V-hziXpdH9JfeHEw0GguQ104oatMeaA/exec";
+
+// Weights are per dumbbell; a final 2 means one in each hand
+const ex = (name, weight, sets, reps, bells = 1) => ({name, weight, sets, reps, bells});
+const muscleMatrix = {
+  Shoulders: [
+    ex("Seated DB Shoulder Press","12",4,"8-12",2), ex("DB Arnold Press","10",3,"8-12",2),
+    ex("DB Lateral Raise","6",3,"12-15",2), ex("Bench-Supported DB Rear Delt Fly","5",4,"12-15",2),
+    ex("DB Front Raise","6",3,"10-12",2), ex("DB Upright Row","10",3,"10-12",2),
+    ex("DB Shrug","16",3,"12-15",2)
+  ],
+  Chest: [
+    ex("DB Bench Press","16",4,"8-10",2), ex("Incline DB Press","14",3,"8-12",2),
+    ex("Flat DB Fly","10",3,"10-12",2), ex("DB Pullover","16",3,"8-12"),
+    ex("Close-Grip DB Press","12",3,"10-12",2), ex("Lying DB Triceps Extension","8",3,"10-12",2),
+    ex("Overhead DB Triceps Extension","14",3,"10-12")
+  ],
+  Biceps: [
+    ex("One-Arm DB Row","18",4,"10-12"), ex("Chest-Supported Incline DB Row","14",3,"10-12",2),
+    ex("DB Curl","10",3,"10-12",2), ex("DB Hammer Curl","10",3,"10-12",2),
+    ex("Incline DB Curl","8",3,"10-12",2), ex("DB Concentration Curl","10",3,"10-12"),
+    ex("DB Sevens","8",3,"(7x3)",2)
+  ],
+  Legs: [
+    ex("DB Goblet Squat","20",4,"10-12"), ex("DB Romanian Deadlift","18",3,"10-12",2),
+    ex("DB Bulgarian Split Squat","10",3,"8-12",2), ex("DB Step-Up","10",3,"10-12",2),
+    ex("DB Hip Thrust","20",3,"10-12"), ex("DB Standing Calf Raise","16",3,"15-20",2)
+  ]
+};
+
+const unit = name => Object.values(muscleMatrix).flat().some(e => e.name === name && e.bells === 2) ? "kg each" : "kg";
+
+const $ = id => document.getElementById(id);
+const areaSelect = $('areaSelect'), exerciseSelect = $('exerciseSelect'), containerSets = $('dynamicSetsContainer'),
+  chartFilterSelect = $('chartFilterSelect'), syncIndicator = $('syncIndicator'), stageExerciseBtn = $('stageExerciseBtn');
+let globalCloudLogsCache = [], sessionStagingStack = [], currentTheme = 'light',
+  globalChartInstance = null, timerDuration = 60, timerInterval = null, isTimerActive = false;
+const isoDay = d => d.toISOString().split('T')[0];
+
+$('themeToggle').addEventListener('click', () => {
+  currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+});
+
+async function pullCloudRecords() {
+  try {
+    syncIndicator.innerText = "⏳ Fetching metrics directly from Cloud...";
+    const res = await fetch(GOOGLE_SHEET_SCRIPT_URL, {method:"GET", mode:"cors", credentials:"omit"});
+    globalCloudLogsCache = (await res.json()).map(l => ({...l, weight: parseFloat(l.weight) || l.weight})); // "16x2" becomes 16
+    areaSelect.disabled = false;
+    $('submitBtn').disabled = false;
+    $('addSetBtn').disabled = false;
+    syncIndicator.innerText = "☁️ Connected live to cloud";
+    refreshLiveLedgerDataView();
+    calculateWeeklyAnalytics();
+    populateAnalyticsDropdown();
+  } catch (e) {
+    console.error(e);
+    syncIndicator.innerText = "❌ Connection stalled. Check deployment configuration.";
+  }
+}
+
+areaSelect.addEventListener('change', () => {
+  const area = areaSelect.value;
+  exerciseSelect.innerHTML = '<option value="">-- Choose Exercise --</option>';
+  containerSets.innerHTML = '';
+  stageExerciseBtn.disabled = true;
+  exerciseSelect.disabled = !area;
+  if (!area) return;
+  muscleMatrix[area].forEach(e => exerciseSelect.add(new Option(`${e.name} (Target: ${e.reps})`, e.name)));
+});
+
+exerciseSelect.addEventListener('change', () => {
+  const exName = exerciseSelect.value;
+  containerSets.innerHTML = '';
+  stageExerciseBtn.disabled = !exName;
+  if (!exName) return;
+  const spec = muscleMatrix[areaSelect.value].find(e => e.name === exName);
+  const historic = globalCloudLogsCache.filter(l => l.exercise === exName);
+  const weight = historic.length ? historic[historic.length - 1].weight : spec.weight;
+  for (let i = 1; i <= spec.sets; i++) injectSetInputRow(i, weight, spec.reps);
+  updateReminderAdvice(exName, spec.reps);
+});
+
+function injectSetInputRow(num, initialWeight, placeholderReps) {
+  const row = document.createElement('div');
+  row.className = 'set-row';
+  row.innerHTML = `<div class="set-label">S${num}</div>
+    <div class="weight-input-container"><input type="number" step="any" min="0" inputmode="decimal" class="input-weight" value="${initialWeight}" placeholder="e.g. 12" required><span class="weight-suffix">${unit(exerciseSelect.value)}</span></div>
+    <input type="number" class="input-reps" placeholder="Target: ${placeholderReps}" required>`;
+  containerSets.appendChild(row);
+}
+
+function appendExtraSetRow() {
+  if (!exerciseSelect.value) return;
+  const first = containerSets.querySelector('.input-weight');
+  injectSetInputRow(containerSets.querySelectorAll('.set-row').length + 1, first ? first.value : "", "Drop Set");
+}
+
+function stageCurrentExercise() {
+  const area = areaSelect.value, exercise = exerciseSelect.value;
+  if (!area || !exercise) return;
+  const weights = containerSets.querySelectorAll('.input-weight');
+  const reps = containerSets.querySelectorAll('.input-reps');
+  let valid = true;
+  const sets = [...weights].map((input, i) => {
+    if (!input.value || !reps[i].value) { valid = false; input.reportValidity(); reps[i].reportValidity(); }
+    return {setNum: i + 1, weight: input.value, reps: reps[i].value};
+  });
+  if (!valid) return;
+  const spec = muscleMatrix[area].find(e => e.name === exercise);
+  sessionStagingStack.push({area, exercise, targetReps: spec ? spec.reps : "10-12", sets});
+  $('stagedCount').innerText = `${sessionStagingStack.length} Stacked`;
+  exerciseSelect.selectedIndex = 0;
+  containerSets.innerHTML = '';
+  stageExerciseBtn.disabled = true;
+  syncIndicator.innerText = `⏳ Staged "${exercise}". Ready to log next movement.`;
+}
+
+async function commitFullSessionToCloud() {
+  if (!sessionStagingStack.length) {
+    syncIndicator.innerText = "⚠️ Staging stack empty. Save individual exercises to stack first!";
+    return;
+  }
+  const date = isoDay(new Date());
+  syncIndicator.innerText = "⏳ Syncing total session to cloud...";
+  try {
+    for (const r of sessionStagingStack) {
+      await fetch(GOOGLE_SHEET_SCRIPT_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify({date, ...r})});
+    }
+    syncIndicator.innerText = "✅ Complete session synchronized successfully!";
+    sessionStagingStack = [];
+    $('stagedCount').innerText = "0 Stacked";
+    areaSelect.selectedIndex = 0;
+    exerciseSelect.innerHTML = '<option value="">-- Choose Area First --</option>';
+    exerciseSelect.disabled = true;
+    containerSets.innerHTML = '';
+    await pullCloudRecords();
+  } catch (err) {
+    console.error(err);
+    syncIndicator.innerText = "❌ Transmission broken. Verify script deployment access configuration.";
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  isTimerActive = false;
+  timerDuration = 60;
+  $('timerClock').innerText = "01:00";
+  $('timerBtn').innerText = "Start Rest";
+  $('timerBtn').classList.remove('running');
+}
+
+function toggleTimer() {
+  if (isTimerActive) return resetTimer();
+  isTimerActive = true;
+  $('timerBtn').innerText = "🛑 Stop";
+  $('timerBtn').classList.add('running');
+  timerInterval = setInterval(() => {
+    timerDuration--;
+    $('timerClock').innerText = `00:${String(timerDuration).padStart(2,'0')}`;
+    if (timerDuration <= 0) {
+      resetTimer();
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.connect(ctx.destination);
+        osc.frequency.value = 800;
+        osc.start(); osc.stop(ctx.currentTime + 0.3);
+      } catch (e) {}
+    }
+  }, 1000);
+}
+
+function calculateWeeklyAnalytics() {
+  const monday = new Date(), day = monday.getDay();
+  monday.setDate(monday.getDate() - day + (day === 0 ? -6 : 1));
+  monday.setHours(12,0,0,0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const from = isoDay(monday), to = isoDay(sunday);
+  $('weekRangeLabel').innerText = `Week: ${from} to ${to}`;
+  const count = new Set(globalCloudLogsCache.filter(l => l.date >= from && l.date <= to).map(l => l.date)).size;
+  $('weeklyCount').innerText = count;
+  $('medalCard').classList.toggle('medal-hit', count >= 3);
+  $('medalBadge').innerText = count >= 5 ? "🥇 Gold Medal Hit!" : count === 4 ? "🥈 Silver Medal Hit!"
+    : count === 3 ? "🥉 Bronze Medal Hit!" : `⚪ No Medal Yet (${3 - count} days to go)`;
+}
+
+function updateReminderAdvice(exName, targetReps) {
+  const next = new Date();
+  next.setDate(next.getDate() + 2);
+  const when = next.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'});
+  $('reminderBox').innerHTML = `🎯 <strong>Active Assignment:</strong> ${exName}<br>
+    📋 <strong>Target Window:</strong> Aim for ${targetReps} reps per set.<br>
+    💡 <strong>Next Recommended Step:</strong> Plan to hit this target region again on <strong>${when}</strong> to lock in optimal muscle recovery intervals.`;
+}
+
+function refreshLiveLedgerDataView() {
+  const today = isoDay(new Date()), ledger = $('todayLedger');
+  const grouped = {};
+  globalCloudLogsCache.filter(l => l.date === today).forEach(l => (grouped[l.exercise] ||= []).push(`${l.weight}${unit(l.exercise)} x ${l.reps}`));
+  if (!Object.keys(grouped).length) {
+    ledger.innerHTML = '<div class="empty">No logs recorded yet today.</div>';
+    return;
+  }
+  ledger.innerHTML = Object.entries(grouped).map(([name, sets]) =>
+    `<div class="history-item"><div><strong>${name}</strong></div><div style="color:var(--primary);font-weight:600;font-family:monospace">${sets.join(' | ')}</div></div>`).join('');
+}
+
+function populateAnalyticsDropdown() {
+  const current = chartFilterSelect.value;
+  chartFilterSelect.innerHTML = '<option value="">-- Choose Active Exercise --</option>';
+  [...new Set(globalCloudLogsCache.map(l => l.exercise))].filter(Boolean)
+    .forEach(n => chartFilterSelect.add(new Option(n, n, false, n === current)));
+  if (current) renderProgressGraphInstance(current);
+}
+
+chartFilterSelect.addEventListener('change', () => renderProgressGraphInstance(chartFilterSelect.value));
+
+function renderProgressGraphInstance(name) {
+  if (!name) return;
+  const peak = {};
+  globalCloudLogsCache.filter(l => l.exercise === name).forEach(r => {
+    const w = parseFloat(r.weight) || 0;
+    if (!peak[r.date] || peak[r.date] < w) peak[r.date] = w;
+  });
+  const labels = Object.keys(peak).sort();
+  if (globalChartInstance) globalChartInstance.destroy();
+  const title = text => ({display:true, text, font:{size:10, weight:'bold'}});
+  globalChartInstance = new Chart($('loadChart'), {
+    type: 'line',
+    data: {labels, datasets:[{label:`Peak Weight Lifted (${unit(name)})`, data: labels.map(d => peak[d]), borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.1)', borderWidth:3, tension:.2, fill:true}]},
+    options: {responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:false, title:title('Mass (kg)')}, x:{title:title('Timeline Base')}}}
+  });
+}
+
+pullCloudRecords();
+</script>
+</body>
+</html>
