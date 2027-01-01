@@ -78,6 +78,8 @@ input,select{width:100%;padding:10px;border:1px solid var(--border);border-radiu
       </div>
       <div class="form-group"><label>Exercise</label>
         <select id="exerciseSelect" required disabled><option value="">-- Choose Area First --</option></select>
+        <button type="button" class="btn btn-sec" id="infoBtn" style="margin:8px 0 0" hidden onclick="$('infoBox').hidden = !$('infoBox').hidden">ℹ️ How to do it</button>
+        <div id="infoBox" style="margin-top:8px;font-size:.9rem;line-height:1.5;background:var(--medal-bg);padding:10px;border-radius:8px" hidden></div>
       </div>
       <div style="margin:20px 0 15px">
         <div class="set-header-row"><div>Set</div><div>Weight</div><div>Reps Executed</div></div>
@@ -130,6 +132,37 @@ const muscleMatrix = {
   ]
 };
 
+// How to do each exercise
+const howTo = {
+"Seated DB Shoulder Press":"Sit upright with back supported, dumbbells at shoulder height, palms forward. Press up until arms are nearly straight, then lower slowly.",
+"DB Arnold Press":"Sit with dumbbells in front of your shoulders, palms facing you. Press up while turning palms to face forward, then reverse on the way down.",
+"DB Lateral Raise":"Stand with dumbbells at your sides, elbows slightly bent. Raise out to the sides to shoulder height, then lower slowly. Don't swing.",
+"Bench-Supported DB Rear Delt Fly":"Lie chest-down on an inclined bench (or hinge forward if flat only). With soft elbows, raise the dumbbells out to the sides, squeeze, and lower.",
+"DB Front Raise":"Stand with dumbbells in front of your thighs. Raise them forward to shoulder height without leaning back, then lower slowly.",
+"DB Upright Row":"Stand with dumbbells in front of your thighs. Lift them close to your body, elbows leading, to about lower chest height. Stop if your shoulders pinch.",
+"DB Shrug":"Stand with dumbbells at your sides. Lift your shoulders straight up towards your ears, pause, and lower. Don't roll them.",
+"DB Bench Press":"Lie flat, feet on the floor, dumbbells above your chest. Lower to chest level with elbows about 45 degrees from your body, then press up.",
+"Incline DB Press":"Set the bench to about 30 degrees. Press the dumbbells up from your upper chest, then lower slowly.",
+"Flat DB Fly":"Lie flat with arms above your chest, elbows slightly bent. Open your arms wide until you feel a chest stretch, then bring them back together.",
+"DB Pullover":"Lie on the bench holding one dumbbell securely in both hands above your chest. Lower it back over your head, elbows slightly bent, then pull it back.",
+"Close-Grip DB Press":"Lie flat with the dumbbells touching over your chest, palms facing each other. Lower with elbows tucked in, then press up.",
+"Lying DB Triceps Extension":"Lie flat, arms straight up, palms facing in. Bend only at the elbows to lower the dumbbells beside your head, then straighten. Go carefully.",
+"Overhead DB Triceps Extension":"Sit upright holding one dumbbell in both hands overhead. Lower it behind your head by bending your elbows, then straighten.",
+"One-Arm DB Row":"Put one knee and hand on the bench, back flat. Pull the dumbbell towards your hip, then lower fully. Do both sides.",
+"Chest-Supported Incline DB Row":"Lie chest-down on an inclined bench, arms hanging. Row both dumbbells up, squeezing your shoulder blades, then lower.",
+"DB Curl":"Stand with palms forward and elbows by your sides. Curl up without swinging, then lower slowly.",
+"DB Hammer Curl":"As a curl, but keep your palms facing each other throughout.",
+"Incline DB Curl":"Sit back on an inclined bench, arms hanging straight down. Curl without moving your elbows forward.",
+"DB Concentration Curl":"Sit on the bench, elbow braced against your inner thigh. Curl up, then lower fully. Do both arms.",
+"DB Sevens":"7 curls from the bottom to halfway, 7 from halfway to the top, then 7 full curls. That is one set.",
+"DB Goblet Squat":"Hold one dumbbell at your chest, feet shoulder-width. Sit down between your heels, chest up, then stand.",
+"DB Romanian Deadlift":"Stand with dumbbells at your thighs, knees soft. Push your hips back, keeping your back flat, until you feel your hamstrings stretch, then stand.",
+"DB Bulgarian Split Squat":"Rest your back foot on the bench, front foot well forward. Lower straight down, then push up through the front foot. Do both legs.",
+"DB Step-Up":"Use a stable bench that won't tip. Place your whole foot on it, step up through that leg, then step down with control. Do both legs.",
+"DB Hip Thrust":"Rest your upper back on the bench, dumbbell across your hips, feet flat. Lift hips until level with your body, squeeze, and lower. Make sure the bench can't slide.",
+"DB Standing Calf Raise":"Stand holding dumbbells. Rise onto your toes, pause, and lower slowly."
+};
+
 const unit = name => Object.values(muscleMatrix).flat().some(e => e.name === name && e.bells === 2) ? "kg each" : "kg";
 
 const $ = id => document.getElementById(id);
@@ -166,6 +199,7 @@ areaSelect.addEventListener('change', () => {
   const area = areaSelect.value;
   exerciseSelect.innerHTML = '<option value="">-- Choose Exercise --</option>';
   containerSets.innerHTML = '';
+  hideInfo();
   stageExerciseBtn.disabled = true;
   exerciseSelect.disabled = !area;
   if (!area) return;
@@ -176,13 +210,18 @@ exerciseSelect.addEventListener('change', () => {
   const exName = exerciseSelect.value;
   containerSets.innerHTML = '';
   stageExerciseBtn.disabled = !exName;
+  hideInfo();
   if (!exName) return;
   const spec = muscleMatrix[areaSelect.value].find(e => e.name === exName);
+  $('infoBtn').hidden = false;
+  $('infoBox').innerHTML = `${howTo[exName]}<br><a style="color:var(--primary)" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(exName.replace('DB','dumbbell') + ' proper form')}">▶ Watch videos</a>`;
   const historic = globalCloudLogsCache.filter(l => l.exercise === exName);
   const weight = historic.length ? historic[historic.length - 1].weight : spec.weight;
   for (let i = 1; i <= spec.sets; i++) injectSetInputRow(i, weight, spec.reps);
   updateReminderAdvice(exName, spec.reps);
 });
+
+function hideInfo() { $('infoBtn').hidden = $('infoBox').hidden = true; }
 
 function injectSetInputRow(num, initialWeight, placeholderReps) {
   const row = document.createElement('div');
@@ -215,6 +254,7 @@ function stageCurrentExercise() {
   $('stagedCount').innerText = `${sessionStagingStack.length} Stacked`;
   exerciseSelect.selectedIndex = 0;
   containerSets.innerHTML = '';
+  hideInfo();
   stageExerciseBtn.disabled = true;
   syncIndicator.innerText = `⏳ Staged "${exercise}". Ready to log next movement.`;
 }
@@ -237,6 +277,7 @@ async function commitFullSessionToCloud() {
     exerciseSelect.innerHTML = '<option value="">-- Choose Area First --</option>';
     exerciseSelect.disabled = true;
     containerSets.innerHTML = '';
+    hideInfo();
     await pullCloudRecords();
   } catch (err) {
     console.error(err);
